@@ -6,7 +6,7 @@ import com.jaoafa.vcspeaker.database.actions.GuildAction.getVoice
 import com.jaoafa.vcspeaker.database.actions.GuildAction.getVoiceTextChannelOrNull
 import com.jaoafa.vcspeaker.database.actions.IgnoreAction
 import com.jaoafa.vcspeaker.database.actions.UserAction
-import com.jaoafa.vcspeaker.reload.state.UseState
+import com.jaoafa.vcspeaker.handover.state.UseState
 import com.jaoafa.vcspeaker.tools.discord.DiscordExtensions.addReactionSafe
 import com.jaoafa.vcspeaker.tools.discord.DiscordExtensions.deleteOwnReactionSafe
 import com.jaoafa.vcspeaker.tools.getClassesIn

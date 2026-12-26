@@ -1,4 +1,4 @@
-package com.jaoafa.vcspeaker.reload.state
+package com.jaoafa.vcspeaker.handover.state
 
 abstract class UseState<T : StateEntry> {
     var locked = false

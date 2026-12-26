@@ -1,8 +1,8 @@
-package com.jaoafa.vcspeaker.api.update.types
+package com.jaoafa.vcspeaker.api.handover.types
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class UpdateError(
+data class HandoverError(
     val message: String
 )

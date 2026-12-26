@@ -12,13 +12,13 @@ import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.long
 import com.github.ajalt.clikt.parameters.types.path
 import com.jaoafa.vcspeaker.api.data.DataServer
-import com.jaoafa.vcspeaker.api.update.UpdateServer
-import com.jaoafa.vcspeaker.api.update.UpdateServerType
 import com.jaoafa.vcspeaker.configs.EnvSpec
 import com.jaoafa.vcspeaker.configs.TokenSpec
 import com.jaoafa.vcspeaker.database.DatabaseUtil
 import com.jaoafa.vcspeaker.database.StoreDBMigrator
-import com.jaoafa.vcspeaker.reload.ReloadServerCredential
+import com.jaoafa.vcspeaker.api.handover.types.HandoverConnectionInfo
+import com.jaoafa.vcspeaker.handover.HandoverClient
+import com.jaoafa.vcspeaker.handover.state.StateManager
 import com.jaoafa.vcspeaker.tools.discord.DiscordCommandCleaner
 import com.uchuhimo.konf.Config
 import com.uchuhimo.konf.source.yaml
@@ -70,29 +70,16 @@ class Options : OptionGroup("Main Options:") {
         envvar = "VCSKT_SENTRY_ENV"
     )
 
-    val updateApiPort by option(
-        "--update-api-port",
-        help = "The port for the Update API server to listen on.",
-        envvar = "VCSKT_UPDATE_API_PORT"
-    ).int()
-
     val dataApiPort by option(
         "--data-api-port",
         help = "The port for the Data API server to listen on.",
         envvar = "VCSKT_DATA_API_PORT"
     ).int()
 
-    val waitFor by option(
-        "--wait-for",
-        help = "The ID of the current version of VCSpeaker.kt instance who wants to upgrade to this instance.",
-        envvar = "VCSKT_WAIT_FOR"
-    )
-
-    val apiToken by option(
-        "--api-token",
-        help = "The token for calling the **another** VCSpeaker API server.",
-        envvar = "VCSKT_API_TOKEN"
-    )
+    val handoverStdin by option(
+        "--handover-stdin",
+        help = "Read handover credential from stdin."
+    ).flag()
 
     val autoUpdate by option(
         "--auto-update",
@@ -170,30 +157,36 @@ class Entrypoint : CliktCommand() {
         }
 
         runBlocking {
-            val shouldWait = options.waitFor != null
+            if (options.handoverStdin) {
+                val infoString = System.`in`.bufferedReader(Charsets.UTF_8).readLine()
+                if (infoString == null) {
+                    logger.error { "No connection info received." }
+                    exitProcess(1)
+                }
 
-            if (shouldWait) { // this instance is LATEST
+                val info = try {
+                    HandoverConnectionInfo.decode(infoString)
+                } catch (e: Exception) {
+                    logger.error(e) { "Failed to decode connection info." }
+                    exitProcess(1)
+                }
+
+                StateManager.lock()
                 KordStarter.start(launch = false)
 
-                val updateServer = UpdateServer(
-                    type = UpdateServerType.Latest,
-                    targetCredential = run {
-                        val id = options.waitFor ?: return@run null
-                        val token = options.apiToken ?: return@run null
-                        ReloadServerCredential(id, token)
-                    },
-                    onAckCalled = {
-                        VCSpeaker.dataServer = DataServer().also {
-                            it.start(options.dataApiPort ?: config[EnvSpec.dataApiPort])
+                try {
+                    HandoverClient(info).start(
+                        onStateReceived = { state -> StateManager.restore(state) },
+                        onComplete = {
+                            VCSpeaker.dataServer = DataServer().also {
+                                it.start(options.dataApiPort ?: config[EnvSpec.dataApiPort])
+                            }
+                            KordStarter.launch()
                         }
-                    }
-                )
-                VCSpeaker.updateServer = updateServer.also {
-                    it.start(
-                        port = options.updateApiPort ?: config[EnvSpec.updateApiPort],
-                        wait = true,
-                        sendBackInitSignal = true
                     )
+                } catch (e: Exception) {
+                    logger.error(e) { "Handover failed. Exiting..." }
+                    exitProcess(1)
                 }
             } else {
                 VCSpeaker.dataServer = DataServer().also {

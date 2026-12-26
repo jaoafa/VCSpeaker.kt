@@ -1,7 +1,7 @@
 package com.jaoafa.vcspeaker.commands
 
 import com.jaoafa.vcspeaker.VCSpeaker
-import com.jaoafa.vcspeaker.reload.Reload
+import com.jaoafa.vcspeaker.handover.Handover
 import com.jaoafa.vcspeaker.tools.discord.DiscordExtensions.respond
 import com.jaoafa.vcspeaker.tools.discord.Options
 import com.jaoafa.vcspeaker.tools.discord.SlashCommandExtensions.publicSlashCommand
@@ -26,7 +26,7 @@ class UpdateCommand : Extension() {
             }
             action {
                 if (arguments.path == "bypassdevlock") {
-                    val file = Reload.downloadUpdate(bypassDevLock = true)
+                    val file = Handover.downloadUpdate(bypassDevLock = true)
 
                     if (file == null) { // can't be reached
                         respond("更新が見つかりませんでした。")
@@ -34,7 +34,7 @@ class UpdateCommand : Extension() {
                     }
 
                     respond("更新が見つかりました: `${file.name}`")
-                    Reload.updateTo(file)
+                    Handover.updateTo(file)
 
                     return@action
                 }
@@ -48,7 +48,7 @@ class UpdateCommand : Extension() {
 
                 respond("`${arguments.path}` にアップデートしています...")
 
-                Reload.updateTo(file)
+                Handover.updateTo(file)
             }
         }
     }

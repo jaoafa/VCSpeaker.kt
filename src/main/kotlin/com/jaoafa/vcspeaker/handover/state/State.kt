@@ -1,4 +1,4 @@
-package com.jaoafa.vcspeaker.reload.state
+package com.jaoafa.vcspeaker.handover.state
 
 import com.jaoafa.vcspeaker.VCSpeaker
 import com.jaoafa.vcspeaker.tts.narrators.NarratorManager

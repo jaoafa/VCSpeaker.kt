@@ -43,7 +43,5 @@ object EnvSpec : ConfigSpec() {
 
     val databaseUrl by optional<String>(DEFAULT_DB_URL)
 
-    val updateApiPort by optional<Int>(2000)
-
     val dataApiPort by optional<Int>(3000)
 }

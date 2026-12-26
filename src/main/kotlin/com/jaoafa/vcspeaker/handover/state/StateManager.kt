@@ -1,7 +1,5 @@
-package com.jaoafa.vcspeaker.reload.state
+package com.jaoafa.vcspeaker.handover.state
 
-import com.jaoafa.vcspeaker.VCSpeaker
-import com.jaoafa.vcspeaker.api.update.UpdateServerType
 import com.jaoafa.vcspeaker.tts.narrators.NarratorManager
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +13,7 @@ object StateManager {
      * Latest -> Locked from the start
      * Current -> Locked when the transfer happens
      */
-    var locked = VCSpeaker.updateServer?.type == UpdateServerType.Latest
+    var locked: Boolean = false
         private set
 
     fun lock() {
@@ -28,6 +26,9 @@ object StateManager {
     }
 
     private var reconnector: (suspend () -> Unit)? = null
+
+    val hasPendingReconnect: Boolean
+        get() = reconnector != null
 
     /**
      * [State] を受け取り、インスタンスの状態を復元します。
@@ -68,5 +69,6 @@ object StateManager {
 
         reconnector?.invoke()
         reconnector = null
+        locked = false
     }
 }

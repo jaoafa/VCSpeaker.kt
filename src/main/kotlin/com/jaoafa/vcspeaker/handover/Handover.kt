@@ -1,8 +1,7 @@
-package com.jaoafa.vcspeaker.reload
+package com.jaoafa.vcspeaker.handover
 
 import com.jaoafa.vcspeaker.VCSpeaker
-import com.jaoafa.vcspeaker.api.update.UpdateServer
-import com.jaoafa.vcspeaker.api.update.UpdateServerType
+import com.jaoafa.vcspeaker.api.handover.HandoverServer
 import com.jaoafa.vcspeaker.configs.EnvSpec
 import com.jaoafa.vcspeaker.tools.VCSpeakerUserAgent
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -45,7 +44,7 @@ data class GitHubRelease(
     val body: String
 )
 
-object Reload {
+object Handover {
     private val logger = KotlinLogging.logger { }
 
     val serverIds = listOf(
@@ -239,49 +238,53 @@ object Reload {
                 }
             }
 
-        val updateServer = UpdateServer(
-            UpdateServerType.Current,
+        val handoverServer = HandoverServer(
             onReadyCalled = {
-                runBlocking { VCSpeaker.dataServer?.stopSuspend() }
+                VCSpeaker.removeShutdownHook()
+                VCSpeaker.dataServer?.stopSuspend()
+            },
+            onServerReady = { server ->
+                val preservedArgs = filterArgs(VCSpeaker.args)
+
+                val command = buildList {
+                    add("java")
+                    add("-jar")
+                    add(updateJar.absolutePath)
+                    addAll(preservedArgs) // keep original CLI options (e.g., config path, store path, dev id)
+                    add("--handover-stdin")
+                }
+
+                val process = ProcessBuilder(command)
+                    .redirectOutput(File("./handover.log"))
+                    .redirectError(File("./handover.log"))
+                    .start()
+
+                process.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                    writer.write(server.getConnectionInfo().encode())
+                    writer.newLine()
+                    writer.flush()
+                }
+
+                logger.info { "Update launched." }
             }
         )
-        runBlocking { VCSpeaker.updateServer?.stopSuspend() }
-        VCSpeaker.updateServer = updateServer
-        updateServer.start(2000)
+        runBlocking { VCSpeaker.handoverServer?.stopSuspend() }
+        VCSpeaker.handoverServer = handoverServer
+        handoverServer.start()
+    }
 
-        // Remove update-specific options that will be re-added with new values
-        // These options always have a value following them
-        val optionsToRemove = setOf("--update-api-port", "--wait-for", "--api-token")
-        val preservedArgs = VCSpeaker.args.filterIndexed { index, arg ->
-            // Keep the arg if it's not in optionsToRemove
-            if (arg in optionsToRemove) {
-                false // skip the option
-            } else if (index > 0 && VCSpeaker.args[index - 1] in optionsToRemove) {
-                false // skip the value following an option to remove
-            } else {
-                true // keep everything else
+    internal fun filterArgs(args: Array<String>): List<String> {
+        val flags = setOf("--handover-stdin")
+        val options = setOf("--update-api-port", "--wait-for", "--api-token")
+
+        return args.filterIndexed { index, arg ->
+            when {
+                arg in flags -> false
+                arg in options -> false
+                index > 0 && args[index - 1] in options -> false
+                else -> true
             }
         }
-
-        val command = buildList {
-            add("java")
-            add("-jar")
-            add(updateJar.absolutePath)
-            addAll(preservedArgs) // keep original CLI options (e.g., config path, store path, dev id)
-            add("--update-api-port")
-            add("2001")
-            add("--wait-for")
-            add(updateServer.selfCredential.id)
-            add("--api-token")
-            add(updateServer.selfCredential.token)
-        }
-
-        ProcessBuilder(command)
-            .redirectOutput(File("./update.log"))
-            .redirectError(File("./update.log"))
-            .start()
-
-        logger.info { "Update launched." }
     }
 
     /**
