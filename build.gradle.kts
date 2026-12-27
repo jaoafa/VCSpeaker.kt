@@ -33,6 +33,11 @@ dependencies {
     implementation(libs.bundles.other)
 }
 
+// kord-core と lavakord で競合しているっぽいので一旦固定する
+configurations.configureEach {
+    resolutionStrategy.force("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1-0.6.x-compat")
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     testLogging {

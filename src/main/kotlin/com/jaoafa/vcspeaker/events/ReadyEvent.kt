@@ -1,9 +1,8 @@
 package com.jaoafa.vcspeaker.events
 
 import com.jaoafa.vcspeaker.VCSpeaker
-import com.jaoafa.vcspeaker.api.update.UpdateServerType
-import com.jaoafa.vcspeaker.reload.Reload
-import com.jaoafa.vcspeaker.reload.state.StateManager
+import com.jaoafa.vcspeaker.handover.Handover
+import com.jaoafa.vcspeaker.handover.state.StateManager
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kordex.core.extensions.Extension
 import dev.kordex.core.extensions.event
@@ -18,7 +17,7 @@ class ReadyEvent : Extension() {
             action {
                 logger.info { "Ready! Logged in as ${event.self.tag}." }
 
-                if (VCSpeaker.updateServer?.type == UpdateServerType.Latest) {
+                if (StateManager.hasPendingReconnect) {
                     StateManager.reconnect()
                 }
 
@@ -26,7 +25,7 @@ class ReadyEvent : Extension() {
                     watching("users talk | VCSpeaker.kt ${VCSpeaker.version}")
                 }
 
-                Reload.initAutoUpdate()
+                Handover.initAutoUpdate()
             }
         }
     }

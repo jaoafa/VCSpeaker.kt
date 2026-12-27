@@ -1,17 +1,18 @@
-package com.jaoafa.vcspeaker.reload
+package com.jaoafa.vcspeaker.api.handover.types
 
+import com.jaoafa.vcspeaker.handover.Handover
 import kotlinx.serialization.Serializable
 import java.security.SecureRandom
 import kotlin.io.encoding.Base64
 
 @Serializable
-data class ReloadServerCredential(
+data class HandoverCredential(
     val id: String,
     val token: String
 ) {
     companion object {
-        fun generate() = ReloadServerCredential(
-            id = Reload.serverIds.random(),
+        fun generate() = HandoverCredential(
+            id = Handover.serverIds.random(),
             token = run {
                 val random = SecureRandom()
                 val bytes = ByteArray(32)

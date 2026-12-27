@@ -151,7 +151,13 @@ class Scheduler(
     }
 
     suspend fun start() {
-        val next = queue.removeFirst()
+        val next = queue.removeFirstOrNull()
+
+        if (next == null) {
+            logger.info { "Waiting for the next speech..." }
+            return
+        }
+
         beginSpeech(next)
 
         logger.info {
